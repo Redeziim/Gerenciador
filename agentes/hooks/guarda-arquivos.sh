@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Hook do Claude Code.
 #   PreToolUse (Edit, Write, MultiEdit, NotebookEdit): bloqueia a edição de um arquivo
-#     reservado por uma tarefa ativa do Codex ou do Gemini, ou de um worktree deles.
+#     reservado por uma tarefa ativa do Gemini, ou de um worktree deles.
 #     Quando a edição é liberada, registra o arquivo na tarefa da sessão do Claude,
 #     para ele aparecer no painel.
 #   SessionEnd: encerra a tarefa da sessão no quadro.
@@ -37,7 +37,7 @@ d="$(dirname "$arq")"
 while [ ! -d "$d" ] && [ "$d" != / ]; do d="$(dirname "$d")"; done
 arq="$(cd "$d" && pwd -P)${arq#"$d"}"
 
-# Worktree de uma tarefa ativa do Codex ou do Gemini: não é lugar para o Claude editar.
+# Worktree de uma tarefa ativa do Gemini: não é lugar para o Claude editar.
 wts="$(dir_worktrees "$raiz")"
 case "$arq" in
   "$wts"/*)
@@ -56,7 +56,7 @@ case "$arq" in
   *) exit 0 ;;
 esac
 
-if choques="$(CONFLITOS_SO_DE=codex,gemini conflitos "$estado" "" "$rel")"; then
+if choques="$(CONFLITOS_SO_DE=gemini conflitos "$estado" "" "$rel")"; then
   echo "Bloqueado: $choques. Não edite esse arquivo até a tarefa terminar (esperar.sh), ou passe essa mudança para a tarefa que reservou." >&2
   exit 2
 fi

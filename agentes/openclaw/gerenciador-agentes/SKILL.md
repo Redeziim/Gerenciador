@@ -1,6 +1,6 @@
 ---
 name: gerenciador-agentes
-description: Controla o gerenciador de agentes (Claude, Codex e Gemini) pelo chat: status, pedidos, tarefas, cancelar e imagens.
+description: Controla o gerenciador de agentes (Claude e Gemini) pelo chat: status, pedidos, tarefas, cancelar e imagens.
 metadata: { "openclaw": { "requires": { "bins": ["git", "jq", "bash"] }, "os": ["linux", "darwin"] } }
 user-invocable: true
 ---
@@ -42,15 +42,15 @@ detalhes, rode `AGENTES_DIR/scripts/status.sh demo` e resuma.
 
 **Pedir algo ao Claude** ("pede ao Claude: ...", "Claude, ..."): é o caminho padrão
 para qualquer trabalho de código, ou quando não estiver claro quem deve fazer. O Claude
-é o gerente: ele divide o trabalho e chama o Codex e o Gemini se precisar.
+faz o trabalho e divide com outros agentes se precisar.
 `command`: `AGENTES_DIR/scripts/pedir-ao-claude.sh demo`, com o texto em `env.PEDIDO`.
 Responda com o nome do pedido que o script devolveu e diga que ele pode perguntar
 "resultado <nome>".
 
-**Mandar direto para o Codex ou o Gemini** (só quando o dono disser o agente):
+**Mandar direto para o Gemini** (só quando o dono citar o Gemini):
 invente um nome curto em minúsculas com hífen (por exemplo `login-google`).
-`command`: `AGENTES_DIR/scripts/tarefa.sh codex demo login-google --arquivo -`, com o
-texto em `env.PEDIDO`. Troque `codex` por `gemini` para tarefas leves. Se o dono disser
+`command`: `AGENTES_DIR/scripts/tarefa.sh gemini demo login-google --arquivo -`, com o
+texto em `env.PEDIDO`. Se o dono disser
 quais arquivos a tarefa pode mexer, acrescente `--reservar <caminho>` para cada um,
 antes de `--arquivo -`, e só se o caminho tiver apenas letras, números, `.`, `_`, `-`
 e `/`.
@@ -73,5 +73,5 @@ descrição em `env.PEDIDO`. Depois mande a imagem no chat.
 
 - Não faça merge, push, nem apague branches ou worktrees pelo celular. Diga ao dono
   que isso ele faz no computador, ou que pode pedir ao Claude.
-- Não mexa nos arquivos do projeto você mesmo: quem mexe são o Claude, o Codex e o
-  Gemini, pelos scripts.
+- Não mexa nos arquivos do projeto você mesmo: quem mexe são o Claude e o Gemini,
+  pelos scripts.

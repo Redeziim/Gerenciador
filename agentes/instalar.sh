@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Liga o gerenciador de agentes a um projeto:
-#   - copia os subagentes codex e gemini para <projeto>/.claude/agents/ e os comandos de barra
-#     (/gerente, /codex, /codex-<modelo>, /painel, /mapa, /atualizar-agentes) para <projeto>/.claude/commands/
-#   - adiciona a linha de status, o aviso de token, a guarda de arquivos reservados e os avisos
+#   - copia o subagente gemini para <projeto>/.claude/agents/ e os comandos de barra
+#     (/gerente, /painel, /mapa, /atualizar-agentes) para <projeto>/.claude/commands/
+#   - adiciona a linha de status, a guarda de arquivos reservados e os avisos
 #     de atualização e do mapa do código em <projeto>/.claude/settings.json
 #   - importa as regras do gerente no <projeto>/CLAUDE.md
 # Pode rodar de novo sem duplicar nada.
@@ -24,43 +24,32 @@ for ag in "$aqui"/claude-agents/*.md; do
 done
 sed "s#AGENTES_DIR#$aqui#g" "$aqui/GERENTE.md" >"$raiz/.claude/gerente-agentes.md"
 
-# Comandos de barra: /codex, /atualizar-agentes e um /codex-<modelo> para cada modelo do Codex
-# (lidos do cache do próprio Codex, então rodar de novo acompanha os modelos novos).
+# Comandos de barra.
 mkdir -p "$raiz/.claude/commands"
 for cm in "$aqui"/claude-commands/*.md; do
   sed "s#AGENTES_DIR#$aqui#g" "$cm" >"$raiz/.claude/commands/$(basename "$cm")"
 done
-cache_codex="${CODEX_HOME:-$HOME/.codex}/models_cache.json"
-if [ -s "$cache_codex" ]; then
-  rm -f "$raiz"/.claude/commands/codex-*.md
-  jq -r '.models[] | "\(.slug) \(.supported_reasoning_levels | map(.effort) | join("|"))"' "$cache_codex" |
-  while read -r modelo niveis; do
-    cat >"$raiz/.claude/commands/codex-${modelo#codex-}.md" <<CMD
----
-description: Troca o Codex para o modelo $modelo (nível opcional: ${niveis//|/, })
-argument-hint: "[$niveis]"
-allowed-tools: Bash($aqui/scripts/codex-config.sh:*)
----
-!\`$aqui/scripts/codex-config.sh modelo $modelo \$ARGUMENTS\`
 
-Informe ao usuário o resultado acima, em uma linha.
-CMD
-  done
-fi
+# Tira o que versões antigas instalaram para o Codex (só arquivos que chamam estes scripts ou links quebrados).
+for f in "$raiz/.claude/agents/codex.md" "$raiz"/.claude/commands/codex*.md; do
+  if [ -L "$f" ] && [ ! -e "$f" ]; then rm -f "$f"
+  elif [ -f "$f" ] && grep -q 'codex-config\.sh\|tarefa\.sh codex' "$f"; then rm -f "$f"; fi
+done
 
 cfg="$raiz/.claude/settings.json"
 [ -f "$cfg" ] || echo '{}' >"$cfg"
 tmp="$(mktemp)"
-jq --arg sl "$aqui/hooks/statusline.sh" --arg aviso "$aqui/hooks/aviso-token.sh" \
+jq --arg sl "$aqui/hooks/statusline.sh" \
    --arg guarda "$aqui/hooks/guarda-arquivos.sh" --arg atualiza "$aqui/scripts/atualizar-agentes.sh avisar" \
    --arg mapa "$aqui/scripts/mapa.sh avisar" '
   # Tira a versão antiga do hook (se houver) e põe a atual, para poder rodar de novo.
   def com_hook(ev; cmd; matcher):
     .hooks[ev] = ((.hooks[ev] // []) | map(select(([.hooks[]?.command] | index(cmd)) | not))
       + [{hooks:[{type:"command", command:cmd}]} + (if matcher then {matcher:matcher} else {} end)]);
+  # O aviso de token só servia para passar a tarefa ao Codex: sai das instalações antigas.
   .statusLine = {type:"command", command:$sl}
-  | com_hook("UserPromptSubmit"; $aviso; null)
-  | com_hook("PostToolUse"; $aviso; null)
+  | .hooks = ((.hooks // {}) | with_entries(.value |= map(select([.hooks[]?.command // "" | endswith("/hooks/aviso-token.sh")] | any | not)))
+      | with_entries(select(.value | length > 0)))
   | com_hook("PreToolUse"; $guarda; "Edit|Write|MultiEdit|NotebookEdit")
   | com_hook("SessionEnd"; $guarda; null)
   | com_hook("SessionStart"; $atualiza; null)
@@ -76,9 +65,9 @@ mkdir -p "$HOME/.local/bin"
 ln -sf "$aqui/scripts/iniciar.sh" "$HOME/.local/bin/gerenciador"
 
 echo "instalado em $raiz"
-echo "  subagentes: .claude/agents/codex.md e gemini.md"
+echo "  subagente:  .claude/agents/gemini.md"
 echo "  regras:     .claude/gerente-agentes.md (importado no CLAUDE.md)"
-echo "  comandos:   /gerente, /codex, /codex-<modelo>, /painel, /mapa e /atualizar-agentes em .claude/commands/
-  hooks:      linha de status, aviso de token, guarda de arquivos, aviso de atualização e mapa do código em .claude/settings.json"
+echo "  comandos:   /gerente, /painel, /mapa e /atualizar-agentes em .claude/commands/
+  hooks:      linha de status, guarda de arquivos, aviso de atualização e mapa do código em .claude/settings.json"
 echo "  atalho:     gerenciador [projeto]  (Claude + painel lado a lado; precisa de ~/.local/bin no PATH e do tmux)"
 echo "Abra uma sessão nova do Claude Code no projeto para valer."

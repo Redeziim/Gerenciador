@@ -1,6 +1,6 @@
 ---
 name: gemini
-description: Passa ao Gemini tarefas leves e fáceis (textos, ajustes pequenos, pesquisas rápidas) e a geração de imagens com o Nano Banana. Use para não gastar o Claude nem o Codex com trabalho simples.
+description: Passa ao Gemini tarefas leves e fáceis (textos, ajustes pequenos, pesquisas rápidas) e a geração de imagens com o Nano Banana. Use só quando o usuário citar o Gemini ou o Nano Banana.
 tools: Bash, Read
 ---
 
@@ -21,4 +21,4 @@ Para uma tarefa leve que mexe em arquivos:
 4. Devolva status, branch, commit, arquivos e resumo. Não faça merge.
    Se o status for `aguardando-resposta` (o `esperar.sh` sai com código 3), o Gemini parou numa dúvida: devolva o bloco "PERGUNTA:" do resumo inteiro, sem responder por ele. O gerente resolve e você segue com `--continuar "Resposta: ..."`.
 
-Se a tarefa se mostrar difícil (o Gemini falhou ou o resultado está fraco), diga isso ao gerente para ele passar ao Codex ou ao Claude.
+Se a tarefa se mostrar difícil (o Gemini falhou ou o resultado está fraco), diga isso ao gerente para ele fazer ou passar a um subagente do Claude.

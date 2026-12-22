@@ -32,7 +32,7 @@ if [ "${1:-}" = "--executar" ]; then
   else
     args=(--permission-mode acceptEdits --allowedTools
       "Bash($scripts/status.sh:*)" "Bash($scripts/tarefa.sh:*)" "Bash($scripts/esperar.sh:*)"
-      "Bash($scripts/quadro.sh:*)" "Bash($scripts/imagem.sh:*)" "Bash($scripts/passar-para-codex.sh:*)"
+      "Bash($scripts/quadro.sh:*)" "Bash($scripts/imagem.sh:*)"
       "Bash(git status:*)" "Bash(git diff:*)" "Bash(git log:*)")
   fi
 
@@ -72,10 +72,10 @@ done
 reg="$estado/tarefas/$nome.json"
 prompt_arq="$estado/tarefas/$nome.prompt.md"
 cat >"$prompt_arq" <<FIM
-Pedido do dono do projeto, mandado pelo celular. Você é o gerente dos agentes deste
-projeto (regras em .claude/gerente-agentes.md, scripts em $scripts).
-Ninguém vai responder perguntas durante esta execução: se faltar informação, escolha
-o caminho mais seguro, faça o que der e diga o que ficou pendente.
+Pedido do dono do projeto, mandado pelo celular. Siga o AGENTS.md do projeto.
+Ninguém vai responder perguntas durante esta execução. Termine o que foi pedido: decida
+sozinho o que for técnico ou reversível e anote a decisão no resumo. Deixe pendente só o que
+for gosto, regra de jogo ou impossível de desfazer, dizendo o que falta para seguir.
 Não faça push, não apague branches e não rode nada destrutivo.
 Termine com um resumo curto em português, de até 10 linhas, para ler no celular.
 

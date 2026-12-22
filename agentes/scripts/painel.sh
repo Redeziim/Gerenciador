@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Painel ao vivo no terminal: todas as tarefas do Claude, do Codex e do Gemini,
+# Painel ao vivo no terminal: todas as tarefas do Claude e do Gemini,
 # no estilo da CLI do Claude: o que cada um está fazendo agora, em quais arquivos está
 # mexendo, o modelo usado, o tempo e o resultado.
 #

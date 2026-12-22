@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Abre uma frente de trabalho para o Codex ou o Gemini em worktree e branch próprios,
+# Abre uma frente de trabalho para o Gemini em worktree e branch próprios,
 # roda o agente em segundo plano e faz o commit quando ele termina.
 #
 # Uso:
-#   tarefa.sh <codex|gemini> <projeto> <nome> [opções] "<tarefa>"
-#   tarefa.sh <codex|gemini> <projeto> <nome> [opções] --arquivo <tarefa.md>
-#   tarefa.sh <codex|gemini> <projeto> <nome> [opções] --arquivo -   (lê de $PEDIDO ou da entrada)
+#   tarefa.sh gemini <projeto> <nome> [opções] "<tarefa>"
+#   tarefa.sh gemini <projeto> <nome> [opções] --arquivo <tarefa.md>
+#   tarefa.sh gemini <projeto> <nome> [opções] --arquivo -   (lê de $PEDIDO ou da entrada)
 # Opções:
 #   --reservar <caminho>  arquivo, pasta ou padrão que só esta tarefa pode mexer (repetível).
 #                         Se outra tarefa ativa já reservou, a tarefa não é aberta.
@@ -13,16 +13,15 @@
 #   --depois <tarefa>     só começa quando essa tarefa terminar, e parte do resultado dela (repetível)
 #   --base <ref>          ponto de partida da branch (padrão: HEAD do projeto)
 #   --forcar              abre mesmo com conflito de reserva
-#   --modelo <nome>       modelo do agente (Codex: codex.env, sol mais novo, padrão do Codex; Gemini: GEMINI_MODELO)
-#   --raciocinio <nível>  só Codex: low, medium, high ou xhigh (sem opção/configuração: heurística)
-#   --motivo "<texto>"    por que este nível/modelo (vai para o registro de decisões, ver decisoes.sh)
+#   --modelo <nome>       modelo do Gemini (padrão: GEMINI_MODELO)
+#   --motivo "<texto>"    por que esta escolha (vai para o registro de decisões, ver decisoes.sh)
 #   --continuar           segue uma tarefa já terminada com o mesmo nome: reaproveita o worktree, a branch
 #                         e a conversa do agente (ele não relê o projeto). A tarefa nova só diz o que mudar.
 #
-# O briefing do projeto (<projeto>/.claude/contexto-projeto.md, se existir) entra no pedido. O Gemini lê o
-# AGENTS.md do projeto no lugar dele; o Codex já lê o AGENTS.md sozinho.
+# O briefing do projeto (<projeto>/.claude/contexto-projeto.md, se existir) entra no pedido.
+# Sem ele, entra o AGENTS.md do projeto.
 #
-# Variáveis: CODEX_BIN, GEMINI_BIN, GEMINI_MODELO, CODEX_ARGS, GEMINI_ARGS.
+# Variáveis: GEMINI_BIN, GEMINI_MODELO, GEMINI_ARGS.
 
 source "$(dirname "$(readlink -f "$0")")/../lib/comum.sh"
 
@@ -80,21 +79,6 @@ if [ "${1:-}" = "--executar" ]; then
   {
     echo "== $(agora) início ($agente)"
     case "$agente" in
-      codex)
-        opcoes=()
-        [ -n "$(registro_get "$reg" modelo)" ] && opcoes+=(-m "$(registro_get "$reg" modelo)")
-        [ -n "$(registro_get "$reg" raciocinio)" ] && opcoes+=(-c "model_reasoning_effort=\"$(registro_get "$reg" raciocinio)\"")
-        if [ "$(registro_get "$reg" continuar)" = true ]; then
-          # exec resume não tem --cd nem --sandbox: entra na pasta e passa o sandbox por -c.
-          # shellcheck disable=SC2086
-          (cd "$wt" && "${CODEX_BIN:-codex}" exec resume --last -c 'sandbox_mode="workspace-write"' \
-            ${opcoes[@]+"${opcoes[@]}"} --output-last-message "$resumo" ${CODEX_ARGS:-} - <"$prompt_arq") || status=$?
-        else
-          # shellcheck disable=SC2086
-          "${CODEX_BIN:-codex}" exec --sandbox workspace-write --cd "$wt" ${opcoes[@]+"${opcoes[@]}"} \
-            --output-last-message "$resumo" ${CODEX_ARGS:-} - <"$prompt_arq" || status=$?
-        fi
-        ;;
       gemini)
         modelo=()
         [ -n "$(registro_get "$reg" modelo)" ] && modelo=(-m "$(registro_get "$reg" modelo)")
@@ -111,8 +95,7 @@ if [ "${1:-}" = "--executar" ]; then
     echo "== $(agora) agente terminou com código $status"
   } >>"$log" 2>&1
 
-  # O commit é feito aqui, e não pelo agente: o sandbox do Codex não escreve
-  # nos metadados git do repositório principal.
+  # O commit é feito aqui, e não pelo agente, para a mensagem e a branch saírem sempre iguais.
   commit=""
   if [ -n "$(git -C "$wt" status --porcelain)" ]; then
     git -C "$wt" add -A >>"$log" 2>&1
@@ -138,20 +121,18 @@ precisa git jq
 
 agente="$1"; projeto="$2"; nome="$3"; shift 3
 case "$agente" in
-  codex) precisa "${CODEX_BIN:-codex}" ;;
   gemini) precisa "${GEMINI_BIN:-gemini}" ;;
-  *) erro "agente '$agente' desconhecido (use codex ou gemini)" ;;
+  *) erro "agente '$agente' desconhecido (use gemini; para o Claude, use um subagente)" ;;
 esac
 nome_valido "$nome"
 
-base="HEAD"; tarefa=""; forcar=0; modelo_pedido=""; raciocinio=""; continuar=0; motivo=""; motivo_passado=0
+base="HEAD"; tarefa=""; forcar=0; modelo_pedido=""; continuar=0; motivo=""
 reservas=(); depois=(); notas_pedidas=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --base) base="$2"; shift 2 ;;
     --modelo) [ $# -ge 2 ] || erro "--modelo precisa de um nome"; modelo_pedido="$2"; shift 2 ;;
-    --raciocinio) [ $# -ge 2 ] || erro "--raciocinio precisa de um nível"; raciocinio="$2"; shift 2 ;;
-    --motivo) [ $# -ge 2 ] || erro "--motivo precisa de um texto"; motivo="$2"; motivo_passado=1; shift 2 ;;
+    --motivo) [ $# -ge 2 ] || erro "--motivo precisa de um texto"; motivo="$2"; shift 2 ;;
     --reservar) reservas+=("$2"); shift 2 ;;
     --nota) notas_pedidas+=("$2"); shift 2 ;;
     --depois) depois+=("$2"); shift 2 ;;
@@ -165,19 +146,6 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -n "$tarefa" ] || erro "tarefa vazia"
-cfg="${AGENTES_CODEX_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/agentes/codex.env}"
-if [ "$agente" = codex ] && [ -f "$cfg" ]; then # padrões de codex-config.sh
-  [ -n "$modelo_pedido" ] || modelo_pedido="$(sed -n 's/^modelo=//p' "$cfg" | tail -n 1)"
-  [ -n "$raciocinio" ] || raciocinio="$(sed -n 's/^raciocinio=//p' "$cfg" | tail -n 1)"
-fi
-if [ "$agente" = codex ] && [ -z "$modelo_pedido" ]; then
-  modelo_pedido="$("$(dirname "$(readlink -f "$0")")/codex-config.sh" sol)"
-fi
-if [ "$agente" = codex ]; then # nível fixado pelo usuário (gerente-config.sh) vence a escolha por tarefa
-  fixo=""; ger="$(dir_estado "$(raiz_projeto "$projeto")")/gerente.env"
-  [ ! -f "$ger" ] || fixo="$(sed -n 's/^codex_nivel=//p' "$ger" | tail -n 1)"
-  [ -z "$fixo" ] || raciocinio="$fixo"
-fi
 [[ -z "$modelo_pedido" || "$modelo_pedido" =~ ^[A-Za-z0-9._:/-]+$ ]] || erro "nome de modelo '$modelo_pedido' inválido"
 
 raiz="$(raiz_projeto "$projeto")"
@@ -210,20 +178,6 @@ else
   [ -e "$wt" ] && erro "o worktree '$wt' já existe"
 fi
 
-if [ "$agente" = codex ] && [ -z "$raciocinio" ]; then
-  if [ "$continuar" = 1 ]; then
-    raciocinio="$(registro_get "$reg" raciocinio)"
-  else
-    sugestao="$(nivel_sugerido "${#reservas[@]}" "$tarefa")"
-    raciocinio="${sugestao%%|*}"
-    [ "$motivo_passado" = 1 ] || motivo="${sugestao#*|}"
-  fi
-fi
-if [ -n "$raciocinio" ]; then
-  [ "$agente" = codex ] || erro "--raciocinio só vale para o Codex"
-  case "$raciocinio" in low|medium|high|xhigh|max|ultra) ;; *) erro "raciocínio '$raciocinio' inválido (use low, medium, high, xhigh, max ou ultra)" ;; esac
-fi
-
 if [ ${#reservas[@]} -gt 0 ] && choques="$(conflitos "$estado" "$nome" "${reservas[@]}")"; then
   echo "$choques" >&2
   [ "$forcar" = 1 ] || erro "reserva em conflito; espere a outra tarefa (--depois) ou use --forcar"
@@ -240,13 +194,12 @@ if [ ${#reservas[@]} -gt 0 ]; then
   regra_reserva="- Mexa só nestes caminhos, reservados para você: ${reservas[*]}"
 fi
 
-# Briefing do projeto: poupa o agente de explorar a pasta toda a cada tarefa. O Codex já lê o AGENTS.md
-# sozinho; o Gemini não, então ele recebe o AGENTS.md quando não há briefing próprio.
+# Briefing do projeto: poupa o agente de explorar a pasta toda a cada tarefa. Sem um briefing próprio,
+# vai o AGENTS.md.
 briefing=""
-candidatos=("$raiz/.claude/contexto-projeto.md")
-[ "$agente" = gemini ] && candidatos+=("$raiz/AGENTS.md")
+candidatos=("$raiz/.claude/contexto-projeto.md" "$raiz/AGENTS.md")
 for f in "${candidatos[@]}"; do
-  [ -f "$f" ] && { briefing="$(head -c 8000 "$f")"; break; }
+  [ -f "$f" ] && { briefing="$(head -c 16000 "$f")"; break; }
 done
 
 mapa_args=()
@@ -279,7 +232,6 @@ $regra_reserva
 - Faça só o que a tarefa pede. Se algo fora do escopo for necessário, pare e explique no resumo.
 - Dúvida de detalhe de implementação (não muda comportamento nem escopo): siga pela opção mais conservadora e liste a suposição no resumo, sob "Suposições:".
 - Dúvida de escopo, de arquivo fora dos seus caminhos ou de comportamento do produto: não adivinhe. Faça o que já está certo e termine o resumo com um bloco que começa numa linha só com "PERGUNTA:", dizendo o que você não sabe, as opções que vê e a que escolheria. O gerente responde e você continua depois.
-- Se o nível de raciocínio que recebeu pareceu insuficiente para a tarefa, escreva "NIVEL: subir" no resumo.
 - Não releia o projeto inteiro: abra só os arquivos de que precisa.
 - Ao terminar, escreva um resumo curto: o que mudou, arquivos tocados e o que ficou pendente.
 ${briefing:+
@@ -296,18 +248,15 @@ fi
 status_inicial=rodando
 [ ${#depois[@]} -gt 0 ] && status_inicial=aguardando
 
-nivel_anterior=""
-[ "$continuar" = 1 ] && nivel_anterior="$(registro_get "$reg" raciocinio)"
-
 if [ "$continuar" = 1 ]; then
   jq --arg status "$status_inicial" --arg criada "$(agora)" --arg prompt "$prompt_arq" \
     --arg titulo "$(printf '%s' "$tarefa" | head -n1 | cut -c1-120)" \
-    --arg modelo "$modelo_pedido" --arg raciocinio "$raciocinio" \
+    --arg modelo "$modelo_pedido" \
     --argjson reservas "$(json_array ${reservas[@]+"${reservas[@]}"})" \
     --argjson depois "$(json_array ${depois[@]+"${depois[@]}"})" \
     --argjson notas "$mapa_notas" \
     'del(.inicio, .fim, .pid, .commit) | .status=$status | .criada=$criada | .prompt=$prompt | .titulo=$titulo
-     | .modelo=$modelo | .raciocinio=$raciocinio | .reservas=$reservas | .depois=$depois | .notas=$notas | .continuar=true' \
+     | .modelo=$modelo | .reservas=$reservas | .depois=$depois | .notas=$notas | .continuar=true' \
     "$reg" >"$reg.tmp" && mv "$reg.tmp" "$reg"
   echo "== $(agora) continuação" >>"$estado/logs/$nome.log"
 else
@@ -316,13 +265,13 @@ jq -n \
   --arg worktree "$wt" --arg base "$(git -C "$raiz" rev-parse --short "$base")" --arg criada "$(agora)" \
   --arg log "$estado/logs/$nome.log" --arg resumo "$estado/logs/$nome.resumo.md" \
   --arg prompt "$prompt_arq" --arg titulo "$(printf '%s' "$tarefa" | head -n1 | cut -c1-120)" \
-  --arg modelo "$modelo_pedido" --arg raciocinio "$raciocinio" \
+  --arg modelo "$modelo_pedido" \
   --argjson reservas "$(json_array ${reservas[@]+"${reservas[@]}"})" \
   --argjson depois "$(json_array ${depois[@]+"${depois[@]}"})" \
   --argjson notas "$mapa_notas" \
   '{nome:$nome, agente:$agente, status:$status, branch:$branch, worktree:$worktree, base:$base,
     criada:$criada, log:$log, resumo:$resumo, prompt:$prompt, titulo:$titulo,
-    modelo:$modelo, raciocinio:$raciocinio, reservas:$reservas, depois:$depois, notas:$notas}' >"$reg"
+    modelo:$modelo, reservas:$reservas, depois:$depois, notas:$notas}' >"$reg"
 : >"$estado/logs/$nome.log"
 fi
 
@@ -330,8 +279,8 @@ destravar "$estado/quadro"
 trap - EXIT
 
 # Registro de decisões: o que foi escolhido e por quê (o resultado entra quando a tarefa termina e na revisão).
-decisao_log "$estado" abertura "$nome" agente="$agente" modelo="$modelo_pedido" nivel="$raciocinio" motivo="$motivo" \
-  continuacao="$([ "$continuar" = 1 ] && echo sim)" nivel_anterior="$nivel_anterior" || aviso "não consegui gravar o registro de decisões"
+decisao_log "$estado" abertura "$nome" agente="$agente" modelo="$modelo_pedido" motivo="$motivo" \
+  continuacao="$([ "$continuar" = 1 ] && echo sim)" || aviso "não consegui gravar o registro de decisões"
 
 nohup "$0" --executar "$reg" >/dev/null 2>&1 &
 

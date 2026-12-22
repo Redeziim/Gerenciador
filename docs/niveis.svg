@@ -23,6 +23,6 @@
 
   <!-- faixa -->
   <rect x="60" y="400" width="1480" height="64" rx="18" fill="#2a2724" stroke="#3a3632" stroke-width="2"/>
-  <text x="90" y="440" font-size="24" fill="#ece6de"><tspan font-weight="700">Quem executa:</tspan> Codex sol e Claude Sonnet. <tspan font-weight="700">Gerente e autor dos prompts:</tspan> Opus.</text>
+  <text x="90" y="440" font-size="24" fill="#ece6de"><tspan font-weight="700">Quem executa:</tspan> subagentes do Claude. <tspan font-weight="700">Gerente e autor dos prompts:</tspan> Opus.</text>
   <text x="60" y="496" font-size="20" fill="#a59e94">low, max e Haiku só se você pedir.</text>
 </svg>

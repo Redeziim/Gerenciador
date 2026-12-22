@@ -180,7 +180,6 @@ instalar_cli() {
 if [ "$sem_clis" -eq 1 ]; then info 'Instalação das CLIs ignorada (--sem-clis).'
 else
   instalar_cli claude @anthropic-ai/claude-code sim
-  instalar_cli codex @openai/codex sim
   instalar_cli gemini @google/gemini-cli nao
 fi
 
@@ -246,5 +245,5 @@ else
 fi
 
 info 'PRÓXIMOS PASSOS:'
-info '  Entre nas CLIs: claude e codex login.'
+info '  Entre na sua conta: rode claude e siga o login.'
 info '  Depois: cd <seu-projeto> && gerenciador'

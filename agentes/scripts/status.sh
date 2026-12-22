@@ -32,7 +32,7 @@ for r in "$estado"/tarefas/*.json; do [ -f "$r" ] && regs+=("$r"); done
 # Uma tarefa ativa cujo processo morreu é marcada como interrompida.
 for reg in ${regs[@]+"${regs[@]}"}; do conferir_processo "$reg"; done
 
-# Arquivos que a tarefa mudou: diff do worktree para o Codex e o Gemini,
+# Arquivos que a tarefa mudou: diff do worktree para o Gemini,
 # e o que o hook registrou para o Claude.
 arquivos_da() {
   local reg="$1" wt base
@@ -95,22 +95,7 @@ cortar() {
 }
 
 cor_agente() {
-  case "$1" in claude) echo "$laranja" ;; codex) echo "$verde" ;; gemini) echo "$azul" ;; esac
-}
-
-# O que o Codex está fazendo agora, lido do log: o último comando, edição ou comentário dele.
-atividade_codex() {
-  { tail -n 300 "$1" 2>/dev/null || true; } | awk '
-    /^exec$/ { estado = "exec"; next }
-    /^apply patch$/ { ult = "Editando arquivos"; estado = ""; next }
-    /^codex$/ { estado = "msg"; next }
-    estado == "exec" {
-      cmd = $0
-      sub(/^\/usr\/bin\/bash -lc /, "", cmd); sub(/ in \/[^ ]*$/, "", cmd); gsub("^[\"\047]|[\"\047]$", "", cmd)
-      ult = "Rodando: " cmd; estado = ""; next
-    }
-    estado == "msg" && NF { ult = $0; estado = ""; next }
-    END { print ult }'
+  case "$1" in claude) echo "$laranja" ;; gemini) echo "$azul" ;; esac
 }
 
 # Arquivos em que a tarefa está mexendo: "arquivo<TAB>informação" (+linhas −linhas, ou "novo").
@@ -157,17 +142,15 @@ desenhar_painel() {
   printf '%s✻%s %sAgentes%s %s· %s%s%*s%s%s%s\n' "$laranja" "$normal" "$negrito" "$normal" "$fraco" "$(basename "$raiz")" "$normal" \
     "$pad" "" "$fraco" "$hora" "$normal"
   [ -n "$resumo_cab" ] && echo "  ${fraco}${resumo_cab}${normal}"
-  # Uso da sessão do Codex (5h e semana), lido dos registros que ele grava.
-  "$(dirname "$(readlink -f "$0")")/uso-codex.sh" --painel 2>/dev/null | sed 's/^/  /' || true
   echo
 
   local mostradas=$((n_rod + n_agu + n_per + n_ok + n_mal))
   if [ "$mostradas" -eq 0 ]; then
     echo "  ${fraco}Nenhuma tarefa no quadro.${normal}"
-    echo "  ${fraco}Peça ao Claude para dividir o trabalho entre o Codex e o Gemini.${normal}"
+    echo "  ${fraco}As tarefas aparecem aqui quando o Claude dividir o trabalho.${normal}"
   fi
 
-  local passada nome agente titulo inicio fim commit modelo racio wt base log resumo res dep
+  local passada nome agente titulo inicio fim commit modelo wt base log resumo res dep
   local g cg rotulo tempo plain atividade linha arq info fora r qtd lim
   for passada in pergunta rodando aguardando outras; do
     for reg in ${regs[@]+"${regs[@]}"}; do
@@ -180,9 +163,9 @@ desenhar_painel() {
         *) ativa "$st" && continue; [ "$st" = aguardando-resposta ] && continue ;;
       esac
 
-      IFS=$'\x1f' read -r nome agente titulo inicio fim commit modelo racio wt base log resumo res dep < <(
+      IFS=$'\x1f' read -r nome agente titulo inicio fim commit modelo wt base log resumo res dep < <(
         jq -r '[.nome, .agente, (.titulo // ""), (.inicio // ""), (.fim // ""), (.commit // ""), (.modelo // ""),
-                (.raciocinio // ""), (.worktree // ""), (.base // ""), (.log // ""), (.resumo // ""),
+                (.worktree // ""), (.base // ""), (.log // ""), (.resumo // ""),
                 ((.reservas // []) | join(", ")), ((.depois // []) | join(", "))]
                | map(gsub("[\t\n]"; " ")) | join("\u001f")' "$reg")
 
@@ -213,7 +196,7 @@ desenhar_painel() {
       # O que está fazendo agora, ou o resultado.
       case "$st" in
         rodando)
-          if [ "$agente" = codex ]; then atividade="$(atividade_codex "$log" || true)"; else atividade=""; fi
+          atividade=""
           if [ "$agente" = claude ]; then atividade="Editando"
           elif [ -z "$atividade" ]; then
             if [ "$agente" = gemini ]; then atividade="Trabalhando (o Gemini só mostra a saída ao final)"; else atividade="Começando"; fi
@@ -269,8 +252,7 @@ desenhar_painel() {
       # Modelo e reserva, em uma linha discreta.
       if [ "$agente" != claude ]; then
         [ -n "$modelo" ] || modelo="$(grep -m1 '^model:' "$log" 2>/dev/null | cut -d' ' -f2- || true)"
-        [ -n "$racio" ] || racio="$(grep -m1 '^reasoning effort:' "$log" 2>/dev/null | cut -d' ' -f3- || true)"
-        linha="${modelo}${racio:+ · raciocínio $racio}"
+        linha="$modelo"
         [ -n "$res" ] && linha="${linha:+$linha · }reserva $res"
         [ -n "$linha" ] && echo "${sub}${fraco}$(cortar "$linha" $((largura - 6)))${normal}"
       fi

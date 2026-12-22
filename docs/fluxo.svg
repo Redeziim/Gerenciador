@@ -38,12 +38,12 @@
 
   <!-- 3 Agentes -->
   <rect x="630" y="90" width="358" height="150" rx="20" fill="#2a2724" stroke="#7fbf8e" stroke-width="3"/>
-  <text x="660" y="140" font-size="30" font-weight="700" fill="#ece6de">Codex sol</text>
+  <text x="660" y="140" font-size="30" font-weight="700" fill="#ece6de">Subagente 1</text>
   <text x="660" y="182" font-size="21" fill="#a59e94">worktree + branch</text>
-  <text x="660" y="212" font-size="22" fill="#7fbf8e" font-family="ui-monospace,Menlo,Consolas,monospace">codex/tarefa-1</text>
+  <text x="660" y="212" font-size="22" fill="#7fbf8e" font-family="ui-monospace,Menlo,Consolas,monospace">claude/tarefa-1</text>
 
   <rect x="630" y="285" width="358" height="150" rx="20" fill="#2a2724" stroke="#d9b25f" stroke-width="3"/>
-  <text x="660" y="335" font-size="30" font-weight="700" fill="#ece6de">Claude Sonnet</text>
+  <text x="660" y="335" font-size="30" font-weight="700" fill="#ece6de">Subagente 2</text>
   <text x="660" y="377" font-size="21" fill="#a59e94">worktree + branch</text>
   <text x="660" y="407" font-size="22" fill="#d9b25f" font-family="ui-monospace,Menlo,Consolas,monospace">claude/tarefa-2</text>
 

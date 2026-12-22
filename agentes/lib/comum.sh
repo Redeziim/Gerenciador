@@ -58,7 +58,7 @@ dir_estado() {
 }
 
 # Worktrees ficam fora do repositório, em <pai>/.agentes-<nome-do-repo>/<tarefa>.
-# Fora do .git porque o sandbox do Codex bloqueia escrita em caminhos dentro de .git.
+# Fora do .git porque as CLIs dos agentes costumam bloquear escrita em caminhos dentro de .git.
 dir_worktrees() {
   local raiz="$1"
   echo "$(dirname "$raiz")/.agentes-$(basename "$raiz")"
@@ -77,38 +77,6 @@ texto_pedido() {
 }
 
 agora() { date -u +%Y-%m-%dT%H:%M:%SZ; }
-
-# Nível padrão do Codex pelo texto e pela quantidade de reservas.
-nivel_sugerido() {
-  local num_reservas="$1" texto="$2" palavra busca
-  texto="${texto,,}"
-  texto="${texto//[áàâãäÁÀÂÃÄ]/a}"
-  texto="${texto//[éèêëÉÈÊË]/e}"
-  texto="${texto//[íìîïÍÌÎÏ]/i}"
-  texto="${texto//[óòôõöÓÒÔÕÖ]/o}"
-  texto="${texto//[úùûüÚÙÛÜ]/u}"
-  texto="${texto//[çÇ]/c}"
-  for palavra in 'migração:migracao' migration 'concorrência:concorrencia' 'race condition' \
-    'segurança:seguranca' security 'autenticação:autenticacao' auth esquema schema criptografia arquitetura; do
-    busca="${palavra#*:}"
-    if [[ "$texto" == *"$busca"* ]]; then
-      printf "xhigh|heurística: palavra '%s'\n" "${palavra%%:*}"
-      return 0
-    fi
-  done
-  if [ "$num_reservas" -ge 4 ]; then
-    printf 'high|heurística: %s reservas\n' "$num_reservas"
-    return 0
-  fi
-  for palavra in refator refactor 'vários arquivos:varios arquivos' 'bug difícil:bug dificil'; do
-    busca="${palavra#*:}"
-    if [[ "$texto" == *"$busca"* ]]; then
-      printf "high|heurística: palavra '%s'\n" "${palavra%%:*}"
-      return 0
-    fi
-  done
-  echo 'medium|heurística: padrão'
-}
 
 # Grava um campo no registro JSON da tarefa. Uso: registro_set <arquivo> <campo> <valor>
 registro_set() {
@@ -180,7 +148,7 @@ sobrepoe() {
 
 # Mostra as reservas de outras tarefas ativas que batem com os caminhos dados.
 # Uso: conflitos <estado> <tarefa-a-ignorar> <caminho>...
-# Com CONFLITOS_SO_DE=codex,gemini, só olha as reservas desses agentes.
+# Com CONFLITOS_SO_DE=gemini, só olha as reservas desses agentes.
 conflitos() {
   local estado="$1" ignorar="$2" reg nome res p achou=1
   shift 2

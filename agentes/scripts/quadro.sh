@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Quadro de tarefas compartilhado. O Codex e o Gemini entram nele pelo tarefa.sh;
+# Quadro de tarefas compartilhado. O Gemini entra nele pelo tarefa.sh;
 # o Claude usa este script para reservar os arquivos em que ele mesmo vai mexer.
 #
 # Uso:
@@ -10,7 +10,7 @@
 #   quadro.sh livre <projeto> <caminho>...
 #       diz se os caminhos estão livres (código 0) ou quem os reservou (código 1)
 #   quadro.sh cancelar <projeto> <nome>
-#       interrompe uma tarefa do Codex ou do Gemini e solta as reservas dela (alias: parar)
+#       interrompe uma tarefa do Gemini e solta as reservas dela (alias: parar)
 #   quadro.sh limpar <projeto> <nome>|--todas [--descartar]
 #       tira a tarefa do quadro (para antes, se estiver ativa). --todas limpa só as encerradas.
 #       --descartar também apaga o worktree e a branch dela (perde o que não foi mergeado)

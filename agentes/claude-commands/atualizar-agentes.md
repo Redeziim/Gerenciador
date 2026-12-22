@@ -1,5 +1,5 @@
 ---
-description: Confere (ou instala com "atualizar") as atualizações do Claude Code, Codex e Gemini
+description: Confere (ou instala com "atualizar") as atualizações do Claude Code e do Gemini
 argument-hint: "[verificar | atualizar]"
 allowed-tools: Bash(AGENTES_DIR/scripts/atualizar-agentes.sh:*)
 ---

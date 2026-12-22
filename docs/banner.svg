@@ -23,7 +23,7 @@
     <text x="138" y="340">Gerente: Opus</text>
     <rect x="360" y="304" width="580" height="54" rx="27" fill="#2a2724" stroke="#3a3632" stroke-width="2"/>
     <circle cx="390" cy="331" r="7" fill="#7fbf8e"/>
-    <text x="408" y="340">Executam: Claude Sonnet + Codex sol</text>
+    <text x="408" y="340">Apoio: subagentes do Claude</text>
     <rect x="960" y="304" width="340" height="54" rx="27" fill="#2a2724" stroke="#3a3632" stroke-width="2"/>
     <circle cx="990" cy="331" r="7" fill="#d9b25f"/>
     <text x="1008" y="340">medium · high · xhigh</text>

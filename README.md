@@ -5,10 +5,10 @@
 <p align="center">
   <img src="https://img.shields.io/badge/plataformas-Linux%20%C2%B7%20macOS%20%C2%B7%20Windows%20(WSL)-cfffcf?style=flat&labelColor=15181e" alt="plataformas: Linux%20%C2%B7%20macOS%20%C2%B7%20Windows%20(WSL)">
   <img src="https://img.shields.io/badge/gerente-Opus-cfffcf?style=flat&labelColor=15181e" alt="gerente: Opus">
-  <img src="https://img.shields.io/badge/executam-Sonnet%20%2B%20Codex%20sol-cfffcf?style=flat&labelColor=15181e" alt="executam: Sonnet%20%2B%20Codex%20sol">
+  <img src="https://img.shields.io/badge/apoio-subagentes%20do%20Claude-cfffcf?style=flat&labelColor=15181e" alt="apoio: subagentes do Claude">
 </p>
 
-Com o Gerenciador você usa vários assistentes de IA de programação ao mesmo tempo, no mesmo projeto. Você conversa com um só: o **gerente**, um Claude (Opus). Ele divide o pedido em tarefas e entrega cada uma a um agente, que trabalha numa cópia separada do projeto. No fim, o gerente confere e junta tudo.
+Com o Gerenciador você usa vários assistentes de IA de programação ao mesmo tempo, no mesmo projeto. Você conversa com um só: o **gerente**, um Claude (Opus). Ele faz a maior parte do trabalho e, quando o pedido se separa em partes grandes e independentes, entrega algumas a outros agentes. No fim, confere e junta tudo.
 
 **Você fala com um só. Ele reparte o trabalho. Ninguém sobrescreve ninguém.**
 
@@ -17,31 +17,31 @@ https://github.com/user-attachments/assets/cf8feabb-28ad-4134-b3b3-23aba276b145
 ## Como funciona
 
 <p align="center">
-  <img src="docs/fluxo.svg" alt="Fluxo: você faz o pedido, o gerente divide, Codex sol e Claude Sonnet executam em paralelo, o gerente revisa o diff e faz o merge na main." width="900">
+  <img src="docs/fluxo.svg" alt="Fluxo: você faz o pedido, o gerente divide, subagentes do Claude executam em paralelo, o gerente revisa o diff e faz o merge na main." width="900">
 </p>
 
 | Etapa | O que acontece |
 |---|---|
 | **Pedido** | Você escreve em português normal o que quer. |
-| **Divisão** | O gerente quebra o pedido em tarefas de escopo fechado, escolhe quem faz cada uma e o nível de raciocínio, e escreve o prompt de cada uma. |
-| **Execução** | Cada agente trabalha numa cópia própria do projeto (um *worktree*, uma pasta ligada ao mesmo repositório) e numa *branch* própria (uma linha separada de histórico), em paralelo. |
+| **Divisão** | O gerente decide o que faz sozinho e o que compensa dividir. Para cada parte dividida, escolhe o nível de raciocínio e escreve o pedido completo. |
+| **Execução** | Os subagentes trabalham em paralelo, cada um com os seus arquivos. Tarefas do Gemini rodam numa cópia própria do projeto (um *worktree*, uma pasta ligada ao mesmo repositório) e numa *branch* própria (uma linha separada de histórico). |
 | **Revisão** | O gerente lê o `git diff` de cada tarefa e só então faz o *merge*, que junta a branch da tarefa na principal. |
 
-**Cada tarefa na sua cópia, cada arquivo com um só dono, e nada entra na main sem revisão.**
+**Cada arquivo com um só dono, e nada entra na main sem revisão.**
 
 ## Começar rápido
 
 | Onde | O que fazer |
 |---|---|
 | **1. Instalar** | **Linux, macOS ou WSL:**<br>`curl -fsSL https://raw.githubusercontent.com/Redeziim/Gerenciador/main/install.sh \| bash`<br>**Windows** (PowerShell; usa o WSL/Ubuntu por baixo e instala o WSL se faltar):<br>`irm https://raw.githubusercontent.com/Redeziim/Gerenciador/main/install.ps1 \| iex` |
-| **2. Entrar nas contas** | Rode `claude` (e saia com `/exit`) e `codex login`. |
+| **2. Entrar nas contas** | Rode `claude`, entre na sua conta e saia com `/exit`. |
 | **3. Abrir** | Na pasta de um projeto que já seja um repositório git (por exemplo `~/projetos/meu-projeto`), rode `gerenciador`. No Windows, tudo roda dentro do **WSL** (um Linux dentro do Windows); guarde o projeto no Ubuntu (`~/projetos/...`), não em `/mnt/c`. |
 
-O instalador confere o que falta (git, tmux, jq, Node...), instala com a sua permissão, baixa o Gerenciador em `~/.gerenciador` e cria o comando `gerenciador`. Pode rodar de novo a qualquer hora: ele só atualiza. Opções: `--sim` (aceita as perguntas com padrão "sim"), `--sem-clis` (não instala Claude/Codex/Gemini) e `--teste` (só mostra o que faria).
+O instalador confere o que falta (git, tmux, jq, Node...), instala com a sua permissão, baixa o Gerenciador em `~/.gerenciador` e cria o comando `gerenciador`. Pode rodar de novo a qualquer hora: ele só atualiza. Opções: `--sim` (aceita as perguntas com padrão "sim"), `--sem-clis` (não instala Claude/Gemini) e `--teste` (só mostra o que faria).
 
 Ao abrir, o terminal se divide em dois com o **tmux** (um programa que divide o terminal em painéis): à esquerda o Claude gerente, onde você conversa; à direita o painel, que mostra ao vivo o que cada agente faz. Na primeira vez em cada projeto ele pergunta o **modelo** e o **nível** do gerente (o nível é o quanto a IA "pensa" antes de responder: mais alto é melhor e mais lento); o sugerido é `opus` com `high`. A escolha fica salva e as próximas aberturas não perguntam mais. Para trocar: `/gerente` dentro do Claude, ou `gerenciador --perguntar`.
 
-Exemplo de pedido: *"Crie uma tela de login e corrija os textos do menu."* O gerente divide em duas tarefas (por exemplo, `tela-login` para o Codex e `textos-menu` para o Sonnet), diz numa linha quem faz cada uma e dispara. Quando terminam, ele revisa e junta.
+Exemplo de pedido: *"Crie uma tela de login e corrija os textos do menu."* O gerente pode fazer a tela e passar os textos a um subagente. Ele diz numa linha quem faz o quê e segue. No fim, revisa e junta.
 
 Para sair, digite `/exit` (fecha tudo). Para deixar a sessão rodando em segundo plano, `Ctrl+b` e depois `d`; rodar `gerenciador` de novo volta para ela. O mouse troca entre o Claude e o painel.
 
@@ -52,7 +52,6 @@ Para sair, digite `/exit` (fecha tudo). Para deixar a sessão rodando em segundo
 | **Painel ao vivo** | No terminal, ao lado do Claude: tarefas, estado, avisos de conflito. Teclas: `↑` `↓` escolhem a tarefa; `c` cancela; `x` tira uma encerrada do quadro; `d` tira e apaga também a cópia e a branch (pede confirmação); `X` limpa todas as encerradas; `l` abre o log; `r` atualiza; `q` sai. |
 | **Quadro de reservas** | Cada tarefa declara os arquivos que vai tocar; duas tarefas ativas nunca reservam o mesmo. |
 | **Níveis por tarefa** | `medium`, `high` ou `xhigh`, escolhido pelo gerente conforme a dificuldade. |
-| **Passagem ao Codex** | Se o token do gerente está acabando, a tarefa vai sozinha para o Codex, que continua de onde parou. |
 | **Mapa do código** | Notas por módulo que levam o agente direto ao arquivo e à função, sem gastar token procurando. |
 | **Comando `/painel`** | Abre o painel ao lado do Claude (ou fecha e abre de novo, se já estava aberto). |
 
@@ -70,33 +69,31 @@ Símbolos do painel: `✶` rodando, `◌` aguardando, `✓` concluída, `✗` fa
 | Papel | Quem | Observação |
 |---|---|---|
 | Gerente (também escreve o prompt de cada tarefa) | **Opus** | O nível é escolhido ao abrir; o sugerido é `high`. |
-| Quem executa as tarefas | **Claude Sonnet** e **Codex sol** | Em `medium`, `high` ou `xhigh`. |
+| Apoio nas partes divididas | **Subagentes do Claude** | Em `medium`, `high` ou `xhigh`. |
 | Gemini | Desligado | Só entra se você citá-lo pelo nome, ou pedir uma imagem com o Nano Banana. |
-
-"Codex sol" é o modelo `-sol` mais novo que o Codex tiver. Se você já escolheu outro modelo do Codex, vale o que você escolheu.
 
 <p align="center">
   <img src="docs/niveis.svg" alt="Níveis: medium para tarefa comum, high para difícil, xhigh para crítica ou quando o high falhou." width="900">
 </p>
 
-- **Codex sol:** código com escopo fechado, que pode andar em paralelo.
-- **Sonnet:** texto, documentação, revisão e o que depende do contexto da conversa.
-- Conversas, dúvidas e leituras o gerente responde sozinho, sem chamar agente.
+- **O gerente** faz correções, ajustes de tela, o que depende da conversa e tudo o que é visual.
+- **Subagentes** entram em código de escopo fechado, pesquisa ampla ou revisão que possam andar em paralelo.
+- Conversas, dúvidas e leituras o gerente responde sozinho.
 
 **Tudo isso muda se você pedir, a qualquer momento.** Veja "Como configurar".
 
 ## Como uma tarefa funciona
 
 1. **Pedido.** Você pede em português normal.
-2. **Quadro.** O gerente mostra os agentes e níveis, divide em tarefas de escopo fechado e diz numa linha quem faz cada uma. Segue sem esperar, mas você pode corrigir.
-3. **Worktree e branch.** Cada tarefa ganha sua cópia do projeto e uma branch própria (por exemplo `codex/tela-login`).
+2. **Divisão.** Se compensar dividir, o gerente diz numa linha quem faz cada parte. Segue sem esperar, mas você pode corrigir.
+3. **Worktree e branch.** Cada tarefa do Gemini ganha sua cópia do projeto e uma branch própria (por exemplo `gemini/textos-menu`).
 4. **Reservas.** A tarefa declara os arquivos ou pastas que vai mexer. Se outra tarefa ativa já reservou algum, a nova não abre. O gerente também reserva o que edita, e um *hook* (verificação automática) o impede de editar o que um agente reservou.
 5. **Dependências.** Se uma tarefa precisa do resultado de outra, fica `aguardando`, começa sozinha quando a outra termina e já parte do resultado dela. Se a outra falhar, fica `bloqueada`.
 6. **Commit.** Ao terminar, o agente salva o resultado num *commit* (registro permanente das mudanças) na branch da tarefa.
 7. **Revisão e merge.** O gerente olha o `git diff` e faz o merge na branch principal.
 8. **Descartar.** Para jogar fora uma tarefa: tecla `d` no painel, ou `git worktree remove <pasta>` e `git branch -D <agente>/<nome>`.
 
-**Se o token estiver acabando.** *Token* é a unidade de consumo da IA. Quando o contexto passa de 85% ou a cota passa de 90%, o gerente recebe um AVISO DE TOKEN: para de começar trabalho novo, escreve notas do que foi feito e do que falta e passa a tarefa ao Codex (`passar-para-codex.sh`). O Codex continua numa branch própria, a partir do estado atual, inclusive do que ainda não tinha sido salvo. O gerente avisa você com qual nome a tarefa foi passada.
+**Se o contexto encher.** A conversa é resumida sozinha e o trabalho continua. Se a cota estiver acabando, o gerente para num ponto limpo e diz o que falta.
 
 ## Mapa do código
 
@@ -147,16 +144,13 @@ Os níveis são `low`, `medium`, `high`, `xhigh` e `max`.
 | Outro gerente na próxima abertura | `/gerente gerente <modelo> [nível]`, por exemplo `/gerente gerente opus high` |
 | Trocar só o nível do gerente | `/gerente gerente nivel xhigh` |
 | Outro modelo ou nível para o gerente agora | `/model` e `/effort` |
-| Que o Codex use sempre o mesmo nível | `/gerente codex high` |
 | Fixar modelo e nível dos subagentes Claude | `/gerente claude sonnet medium` |
-| Que o gerente escolha o nível por tarefa | `/gerente codex auto` e `/gerente claude auto` |
-| Ver o modelo e o raciocínio do Codex | `/codex` (e `/codex listar` mostra os modelos) |
-| Trocar o modelo do Codex | `/codex gpt-6.1-sol medium` ou `/codex-<modelo>` (por exemplo `/codex-gpt-6.1-sol`) |
+| Que o gerente escolha o nível por tarefa | `/gerente claude auto` |
 | Ver o estado do mapa do código | `/mapa` |
 | Regenerar o índice e os símbolos do mapa | `/mapa gerar` |
 | Criar o mapa num projeto | Peça ao gerente: "crie o mapa do código deste projeto" |
 | Usar o Gemini | Cite-o no pedido: "use o Gemini para revisar os textos" |
-| Um nível só numa tarefa | Peça ao gerente: "use o Codex com xhigh nesta tarefa" |
+| Um nível só numa tarefa | Peça ao gerente: "use um subagente com xhigh nesta tarefa" |
 
 A troca por `/gerente` vale na **próxima abertura**; na sessão aberta, use `/model` e `/effort`.
 
@@ -170,13 +164,13 @@ Os scripts ficam em `~/.gerenciador/agentes/scripts`. O gerente os usa sozinho, 
 | `status.sh <projeto>` | Mostra o quadro: tarefas, reservas e dependências. |
 | `painel.sh <projeto>` | Painel ao vivo no terminal. Com `--log <nome>`, mostra o log de uma tarefa. |
 | `esperar.sh <projeto> <nome>` | Espera uma tarefa terminar e mostra o resultado. |
-| `tarefa.sh <codex\|gemini> <projeto> <nome> --reservar <caminho> "<tarefa>"` | Dispara uma tarefa. `--continuar` segue uma tarefa já terminada, sem reler o projeto. `--nota <modulo>` acrescenta uma nota do mapa. |
+| `tarefa.sh gemini <projeto> <nome> --reservar <caminho> "<tarefa>"` | Dispara uma tarefa do Gemini. `--continuar` segue uma tarefa já terminada, sem reler o projeto. `--nota <modulo>` acrescenta uma nota do mapa. |
 | `quadro.sh cancelar <projeto> <nome>` | Cancela uma tarefa. |
 | `decisoes.sh <projeto> [listar\|resultado\|duvida\|registrar]` | Registro de decisões: nível escolhido por tarefa, motivo (`tarefa.sh --motivo`), escaladas e resultado da revisão. Sem argumento, mostra o resumo por agente e nível. |
 | `gerente-config.sh <projeto>` | Mostra o quadro de agentes e níveis. |
 | `mapa.sh <projeto> [estado\|gerar\|notas <caminho>...\|conferida <modulo>...]` | Mostra o estado do mapa do código, regenera o índice e os símbolos, diz quais notas cobrem os caminhos ou marca notas como revisadas no HEAD atual. |
 | `imagem.sh "<descrição>" <saida.png>` | Gera uma imagem com o Nano Banana (precisa de `GEMINI_API_KEY`). |
-| `atualizar-agentes.sh` | Confere (e instala) atualizações do Claude, do Codex e do Gemini. |
+| `atualizar-agentes.sh` | Confere (e instala) atualizações do Claude e do Gemini. |
 
 `<projeto>` pode ser uma pasta, um apelido (`projetos.sh adicionar <apelido> <pasta>`) ou `.`.
 
@@ -229,7 +223,7 @@ Se uma tarefa fica `falhou`, o motivo está no log: `painel.sh <projeto> --log <
 | --- | --- |
 | `erro: defina GEMINI_API_KEY`, mas a chave está no `~/.bashrc` | Scripts em segundo plano não leem o `.bashrc`. Mova a chave para `~/.config/agentes/env` (`chmod 600`). |
 | `bad interpreter: /usr/bin/env: 'bash\r'` (Windows) | O Git do Windows trocou o fim das linhas. Clone de novo **dentro do Ubuntu**. Para consertar: `find ~/.gerenciador -name '*.sh' -exec sed -i 's/\r$//' {} +`. |
-| `codex`, `gemini` ou `claude` "não encontrado" no WSL | A CLI foi instalada só no Windows. Instale dentro do Ubuntu; `command -v codex` não pode começar com `/mnt/c`. |
+| `gemini` ou `claude` "não encontrado" no WSL | A CLI foi instalada só no Windows. Instale dentro do Ubuntu; `command -v claude` não pode começar com `/mnt/c`. |
 | Aviso "mapa do código: N notas desatualizadas (...)" | Algum arquivo coberto por essas notas mudou depois do commit em `atualizado`. Peça ao gerente para revisar só essas notas; ele roda `mapa.sh <projeto> conferida <modulo>` no fim. |
 | "mapa do código indisponível" ao abrir uma tarefa | Geralmente uma nota com frontmatter ou codificação quebrados. A tarefa abre sem as notas; `mapa.sh <projeto> estado` mostra o erro. |
 | O painel não aparece | Rode `/painel`. O `gerenciador` precisa do `tmux` instalado. |
@@ -255,7 +249,7 @@ Os problemas de Windows/WSL desta tabela não foram reproduzidos em testes; ela 
 - Reservas feitas pelo gerente ficam valendo até serem soltas (`quadro.sh liberar`).
 - Áudio e vídeo ainda não estão montados.
 - Pelo celular, o pedido roda até o fim sem poder perguntar nada.
-- Testado com agentes simulados (`agentes/testes/testar.sh`) e com Codex e Gemini reais no Linux. Falta testar a conversa pelo Telegram e o uso no Windows/WSL.
+- Testado com agentes simulados (`agentes/testes/testar.sh`) e com o Gemini real no Linux. Falta testar a conversa pelo Telegram e o uso no Windows/WSL.
 
 </details>
 
@@ -265,10 +259,10 @@ Os problemas de Windows/WSL desta tabela não foram reproduzidos em testes; ela 
 | Onde | O que tem |
 | --- | --- |
 | `agentes/scripts/` | Os scripts (tarefa, quadro, painel, configuração...). |
-| `agentes/hooks/` | Guarda de arquivos, aviso de token e linha de status. |
+| `agentes/hooks/` | Guarda de arquivos e linha de status. |
 | `agentes/GERENTE.md` | As regras do gerente, importadas no `CLAUDE.md` do projeto. |
-| `agentes/claude-agents/` | Os subagentes `codex` e `gemini`. |
-| `agentes/claude-commands/` | Os comandos `/gerente`, `/codex`, `/painel`, `/mapa` e `/atualizar-agentes`. |
+| `agentes/claude-agents/` | O subagente `gemini`. |
+| `agentes/claude-commands/` | Os comandos `/gerente`, `/painel`, `/mapa` e `/atualizar-agentes`. |
 | `agentes/lib/mapa.py` | Gera o índice e os símbolos do mapa do código (só biblioteca padrão do Python). |
 | `agentes/mapa-padrao.md` | O padrão das notas do mapa, seguido pelos subagentes que as escrevem. |
 | `agentes/instalar.sh` | Liga o gerenciador a um projeto e registra o hook do mapa (o `gerenciador` já roda isso sozinho). |
